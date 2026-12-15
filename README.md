@@ -1,4 +1,4 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=auto&customColorList=2&height=300&section=header&text=HtwoJ&fontSize=120&animation=twinkling" width="100%" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=auto&customColorList=2&height=300&section=header&text=&fontSize=120&animation=twinkling" width="100%" />
 
 <p style="display: flex;">
   <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=htwoj&exclude_repo=htwoj.github.io&layout=compact&theme=calm" width="47%"/>
