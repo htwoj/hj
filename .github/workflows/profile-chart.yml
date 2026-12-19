@@ -1,0 +1,63 @@
+name: Update profile chart
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 매일 새벽 3시 17분 (한국 시간)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/profile-chart.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download card and remove name and location
+        run: |
+          curl -fsSL --retry 3 -o /tmp/card.svg "https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=${{ github.repository_owner }}&theme=default"
+          python3 - <<'PY'
+          import re, sys
+          import xml.etree.ElementTree as ET
+
+          NS = "{http://www.w3.org/2000/svg}"
+          ET.register_namespace("", NS[1:-1])
+          tree = ET.parse("/tmp/card.svg")
+          root = tree.getroot()
+          main = root.find(f"{NS}g")
+
+          # 맨 위 이름
+          titles = main.findall(f"{NS}text")
+          if len(titles) != 1:
+              sys.exit("Card layout changed: title not found")
+          main.remove(titles[0])
+
+          # 왼쪽 목록에서 아래 세 줄만 남기기
+          keep = re.compile(r"Contributions on GitHub|Public Repos|Joined GitHub")
+          box = next((g for g in main.iter(f"{NS}g")
+                      if any(keep.search(t.text or "") for t in g.findall(f"{NS}text"))), None)
+          if box is None:
+              sys.exit("Card layout changed: details not found")
+          icons, rows = box.findall(f"{NS}g"), box.findall(f"{NS}text")
+          if len(icons) != len(rows):
+              sys.exit("Card layout changed: icons and rows differ")
+          for icon, row in zip(icons, rows):
+              if not keep.search(row.text or ""):
+                  box.remove(icon)
+                  box.remove(row)
+
+          tree.write("profile-chart.svg", encoding="utf-8")
+          PY
+
+      - name: Commit if changed
+        run: |
+          git add profile-chart.svg
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update profile chart"
+          git push
